@@ -16,19 +16,48 @@ interface SystemInfo {
 
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [currentUser, setCurrentUser] = useState('');
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [loadingAuth, setLoadingAuth] = useState(false);
   const [info, setInfo] = useState<SystemInfo | null>(null);
   const [darkMode, setDarkMode] = useState(true);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === 'mohammed' && password === '572023') {
-      setIsLoggedIn(true);
-      setError('');
-    } else {
-      setError('اسم المستخدم أو كلمة المرور غير صحيحة');
+    setError('');
+    setSuccessMsg('');
+    setLoadingAuth(true);
+
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: isRegisterMode ? 'register' : 'login',
+          username,
+          password,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || 'حدث خطأ');
+      } else if (isRegisterMode) {
+        setSuccessMsg('تم إنشاء حسابك في قاعدة البيانات! يمكنك تسجيل الدخول الآن.');
+        setIsRegisterMode(false);
+        setPassword('');
+      } else {
+        setCurrentUser(data.user.username);
+        setIsLoggedIn(true);
+      }
+    } catch {
+      setError('تعذر الاتصال بالسيرفر');
+    } finally {
+      setLoadingAuth(false);
     }
   };
 
@@ -58,7 +87,10 @@ export default function Home() {
             darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
           }`}
         >
-          <div className="flex justify-end mb-2">
+          <div className="flex justify-between items-center mb-4">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+              متصل بقاعدة البيانات
+            </span>
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
@@ -72,18 +104,14 @@ export default function Home() {
             </button>
           </div>
 
-          <h1
-            className={`text-2xl font-bold text-center mb-2 ${
-              darkMode ? 'text-cyan-400' : 'text-cyan-600'
-            }`}
-          >
-            تسجيل الدخول
+          <h1 className={`text-2xl font-bold text-center mb-2 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`}>
+            {isRegisterMode ? 'إنشاء حساب جديد' : 'تسجيل الدخول'}
           </h1>
           <p className={`text-sm text-center mb-6 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
             نظام مراقبة موارد السيرفر
           </p>
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleAuth} className="space-y-4">
             <div>
               <label className={`block text-sm mb-1 ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>
                 اسم المستخدم
@@ -121,14 +149,30 @@ export default function Home() {
             </div>
 
             {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+            {successMsg && <p className="text-emerald-400 text-sm text-center">{successMsg}</p>}
 
             <button
               type="submit"
-              className="w-full bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-bold py-3 rounded-lg transition cursor-pointer"
+              disabled={loadingAuth}
+              className="w-full bg-cyan-500 hover:bg-cyan-600 disabled:opacity-50 text-slate-950 font-bold py-3 rounded-lg transition cursor-pointer"
             >
-              دخول للنظام
+              {loadingAuth ? 'جاري التحقق...' : isRegisterMode ? 'حفظ الحساب في قاعدة البيانات' : 'دخول للنظام'}
             </button>
           </form>
+
+          <div className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegisterMode(!isRegisterMode);
+                setError('');
+                setSuccessMsg('');
+              }}
+              className="text-sm text-cyan-400 hover:underline cursor-pointer"
+            >
+              {isRegisterMode ? 'لديك حساب بالفعل؟ سجل الدخول' : 'ليس لديك حساب؟ أنشئ حساباً جديداً الآن'}
+            </button>
+          </div>
         </div>
       </main>
     );
@@ -165,7 +209,7 @@ export default function Home() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
               </span>
-              السيرفر متصل ويعمل بكفاءة
+              السيرفر متصل ({currentUser})
             </span>
           </div>
 

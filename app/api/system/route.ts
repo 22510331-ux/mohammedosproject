@@ -16,6 +16,5 @@ export async function GET() {
     totalMem: `${totalMem} GB`,
     usedMem: `${usedMem} GB`,
     freeMem: `${freeMem} GB`,
-    uptime: `${Math.floor(os.uptime() / 60)} دقيقة`
-  });
+    uptime: `${Math.floor(os.uptime() / 60)} دقيقة`  });
 }
